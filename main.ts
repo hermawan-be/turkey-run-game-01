@@ -7,7 +7,7 @@
 //
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -33,8 +33,12 @@ const DOSSIER_CAPS = {
 
 function prepareOutputDirectory(path) {
   // Start clean, so a stale file from an earlier build can never leak in.
-  rmSync(path, { recursive: true, force: true });
+  // Never remove the directory itself: in the grader it is a mount point,
+  // and removing it fails (EACCES/EBUSY) before anything is written.
   mkdirSync(path, { recursive: true });
+  for (const entry of readdirSync(path)) {
+    rmSync(join(path, entry), { recursive: true, force: true });
+  }
 }
 
 prepareOutputDirectory(outDir);
